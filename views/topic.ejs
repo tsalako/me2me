@@ -8,48 +8,72 @@
   data-mode="<%= mode %>"
   data-is-owner="<%= isOwner ? 'true' : 'false' %>"
 >
-  <section class="topic-topbar card">
-    <div class="topic-topbar-row">
-      <% if (isOwner) { %>
-        <div class="topic-selector-row">
-          <select id="topic-select" class="input select-input">
-            <% ownerTopics.forEach((t) => { %>
-              <option value="<%= topicPath(t, mode) %>" <%= t.id === topic.id ? 'selected' : '' %>>
-                <%= t.title %>
-              </option>
-            <% }) %>
-          </select>
-          <button class="button secondary" id="new-topic-inline-btn" type="button">new</button>
-        </div>
-      <% } else { %>
-        <div>
-          <h1 class="topic-title-heading"><%= topic.title %></h1>
-          <p class="subtle-text">Shared view · public posts only</p>
-        </div>
-      <% } %>
-
-      <%- include('partials/modeSlider', { mode, topic, topicPath }) %>
+  <section class="topic-topbar card" id="topic-topbar">
+    <div class="topic-mobile-summary">
+      <div class="topic-mobile-title-wrap">
+        <h1 class="topic-mobile-title"><%= topic.title %></h1>
+        <p class="topic-mobile-mode subtle-text"><%= mode === 'live' ? 'live thread' : 'minutes' %></p>
+      </div>
+      <div class="topic-mobile-actions">
+        <button
+          class="mobile-action-button"
+          id="reader-mode-btn"
+          type="button"
+          aria-pressed="false"
+        >read</button>
+        <button
+          class="mobile-action-button"
+          id="topic-controls-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="topic-controls-panel"
+        >controls</button>
+      </div>
     </div>
 
-    <% if (isOwner) { %>
-      <h1 class="topic-title-heading owner-title"><%= topic.title %></h1>
-    <% } %>
+    <div class="topic-controls-panel" id="topic-controls-panel">
+      <% if (isOwner) { %>
+        <h1 class="topic-title-heading owner-title"><%= topic.title %></h1>
+      <% } %>
 
-    <% if (availableTags && availableTags.length) { %>
-      <div class="tag-filter-row card">
-        <a
-          class="tag-pill filter-pill <%= !activeTagSlug ? 'active' : '' %>"
-          href="<%= topicPath(topic, mode) %>"
-        >all</a>
+      <div class="topic-topbar-row">
+        <% if (isOwner) { %>
+          <div class="topic-selector-row">
+            <select id="topic-select" class="input select-input">
+              <% ownerTopics.forEach((t) => { %>
+                <option value="<%= topicPath(t, mode) %>" <%= t.id === topic.id ? 'selected' : '' %>>
+                  <%= t.title %>
+                </option>
+              <% }) %>
+            </select>
+            <button class="button secondary" id="new-topic-inline-btn" type="button">new</button>
+          </div>
+        <% } else { %>
+          <div>
+            <h1 class="topic-title-heading"><%= topic.title %></h1>
+            <p class="subtle-text">Shared view · public posts only</p>
+          </div>
+        <% } %>
 
-        <% availableTags.forEach((tag) => { %>
+        <%- include('partials/modeSlider', { mode, topic, topicPath }) %>
+      </div>
+
+      <% if (availableTags && availableTags.length) { %>
+        <div class="tag-filter-row card">
           <a
-            class="tag-pill filter-pill <%= activeTagSlug === tag.slug ? 'active' : '' %>"
-            href="<%= `${topicPath(topic, mode)}&tag=${encodeURIComponent(tag.slug)}` %>"
-          ><%= tag.name %></a>
-        <% }) %>
-        </div>
-    <% } %>
+            class="tag-pill filter-pill <%= !activeTagSlug ? 'active' : '' %>"
+            href="<%= topicPath(topic, mode) %>"
+          >all</a>
+
+          <% availableTags.forEach((tag) => { %>
+            <a
+              class="tag-pill filter-pill <%= activeTagSlug === tag.slug ? 'active' : '' %>"
+              href="<%= `${topicPath(topic, mode)}&tag=${encodeURIComponent(tag.slug)}` %>"
+            ><%= tag.name %></a>
+          <% }) %>
+          </div>
+      <% } %>
+    </div>
   </section>
 
   <section class="feed card" id="feed">
@@ -78,77 +102,90 @@
   </section>
 
   <% if (isOwner) { %>
-    <section class="composer card" id="composer">
-      <form id="entry-form" class="composer-form">
-        <div class="composer-editing-row hidden" id="editing-row">
-          <span class="editing-pill">editing entry</span>
-          <button type="button" class="button ghost small" id="cancel-edit-btn">cancel</button>
+    <section class="composer card is-collapsed" id="composer">
+      <button class="composer-open button primary" id="composer-open-btn" type="button">
+        + Add <%= mode === 'live' ? 'post' : 'minutes' %>
+      </button>
+
+      <div class="composer-sheet" id="composer-sheet">
+        <div class="composer-sheet-header">
+          <h2 class="composer-title"><%= mode === 'live' ? 'Add post' : 'Write minutes' %></h2>
+          <div class="composer-sheet-actions">
+            <button class="button ghost small" id="composer-close-btn" type="button">close</button>
+            <button type="button" class="button ghost small hidden" id="cancel-edit-btn">cancel</button>
+          </div>
         </div>
 
-        <textarea
-          id="entry-content"
-          name="content"
-          class="input textarea"
-          rows="4"
-          placeholder="<%= mode === 'live' ? 'Add to the live thread…' : 'Write the minutes…' %>"
-          required
-        ></textarea>
-
-        <div class="composer-help subtle-text">
-          markdown supported: **bold**, *italic*, lists, links, blockquotes
-        </div>
-
-        <div class="tag-editor">
-          <label class="field-inline tag-editor-field">
-            <span>tags</span>
-            <input
-              id="tag-input"
-              type="text"
-              class="input"
-              placeholder="add tags, comma separated"
-              autocomplete="off"
-            />
-          </label>
-
-          <div id="tag-pill-list" class="tag-pill-list"></div>
-          <input type="hidden" id="tags-input" name="tags" value="" />
-        </div>
-
-        <div class="composer-controls">
-          <label class="field-inline <%= mode === 'minutes' ? '' : 'hidden' %>" id="minutes-date-wrap">
-            <span>day</span>
-            <input
-              id="entry-date"
-              name="entryDate"
-              type="date"
-              class="input"
-              value="<%= todayDateInput %>"
-            />
-          </label>
-
-          <label class="field-inline hidden" id="live-edit-date-wrap">
-            <span>date</span>
-            <input
-              id="live-edit-date"
-              type="date"
-              class="input"
-              value="<%= todayDateInput %>"
-            />
-          </label>
-
-          <div class="segmented-control compact" id="visibility-toggle">
-            <button type="button" class="segment active" data-visibility="public">public</button>
-            <button type="button" class="segment" data-visibility="private">private</button>
+        <form id="entry-form" class="composer-form">
+          <div class="composer-editing-row hidden" id="editing-row">
+            <span class="editing-pill">editing entry</span>
           </div>
 
-          <button type="submit" class="button primary" id="submit-btn">post</button>
-        </div>
+          <textarea
+            id="entry-content"
+            name="content"
+            class="input textarea"
+            rows="4"
+            placeholder="<%= mode === 'live' ? 'Add to the live thread…' : 'Write the minutes…' %>"
+            required
+          ></textarea>
 
-        <input type="hidden" id="visibility-input" name="visibility" value="public" />
-        <input type="hidden" id="editing-entry-id" value="" />
-      </form>
+          <div class="composer-help subtle-text">
+            markdown supported: **bold**, *italic*, lists, links, blockquotes
+          </div>
 
-      <p id="form-status" class="status"></p>
+          <div class="tag-editor">
+            <label class="field-inline tag-editor-field">
+              <span>tags</span>
+              <input
+                id="tag-input"
+                type="text"
+                class="input"
+                placeholder="add tags, comma separated"
+                autocomplete="off"
+              />
+            </label>
+
+            <div id="tag-pill-list" class="tag-pill-list"></div>
+            <input type="hidden" id="tags-input" name="tags" value="" />
+          </div>
+
+          <div class="composer-controls">
+            <label class="field-inline <%= mode === 'minutes' ? '' : 'hidden' %>" id="minutes-date-wrap">
+              <span>day</span>
+              <input
+                id="entry-date"
+                name="entryDate"
+                type="date"
+                class="input"
+                value="<%= todayDateInput %>"
+              />
+            </label>
+
+            <label class="field-inline hidden" id="live-edit-date-wrap">
+              <span>date</span>
+              <input
+                id="live-edit-date"
+                type="date"
+                class="input"
+                value="<%= todayDateInput %>"
+              />
+            </label>
+
+            <div class="segmented-control compact" id="visibility-toggle">
+              <button type="button" class="segment active" data-visibility="public">public</button>
+              <button type="button" class="segment" data-visibility="private">private</button>
+            </div>
+
+            <button type="submit" class="button primary" id="submit-btn">post</button>
+          </div>
+
+          <input type="hidden" id="visibility-input" name="visibility" value="public" />
+          <input type="hidden" id="editing-entry-id" value="" />
+        </form>
+
+        <p id="form-status" class="status"></p>
+      </div>
     </section>
   <% } %>
 </main>

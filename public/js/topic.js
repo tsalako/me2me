@@ -6,6 +6,12 @@
   const mode = page.dataset.mode;
 
   const feed = document.getElementById("feed");
+  const topicTopbar = document.getElementById("topic-topbar");
+  const controlsToggle = document.getElementById("topic-controls-toggle");
+  const readerModeBtn = document.getElementById("reader-mode-btn");
+  const composer = document.getElementById("composer");
+  const composerOpenBtn = document.getElementById("composer-open-btn");
+  const composerCloseBtn = document.getElementById("composer-close-btn");
   const topicSelect = document.getElementById("topic-select");
   const newTopicInlineBtn = document.getElementById("new-topic-inline-btn");
   const form = document.getElementById("entry-form");
@@ -26,6 +32,53 @@
   const tagsInput = document.getElementById("tags-input");
 
   let currentTags = [];
+
+  function setControlsOpen(isOpen) {
+    topicTopbar?.classList.toggle("controls-open", isOpen);
+    controlsToggle?.setAttribute("aria-expanded", String(isOpen));
+    if (controlsToggle) {
+      controlsToggle.textContent = isOpen ? "hide" : "controls";
+    }
+  }
+
+  function setReaderMode(isReading) {
+    page.classList.toggle("is-reader-mode", isReading);
+    readerModeBtn?.setAttribute("aria-pressed", String(isReading));
+    if (readerModeBtn) {
+      readerModeBtn.textContent = isReading ? "exit" : "read";
+    }
+    if (isReading) {
+      setControlsOpen(false);
+      composer?.classList.add("is-collapsed");
+    }
+  }
+
+  function setComposerOpen(isOpen, shouldFocus = false) {
+    composer?.classList.toggle("is-collapsed", !isOpen);
+    if (isOpen) {
+      setReaderMode(false);
+      if (shouldFocus) {
+        requestAnimationFrame(() => textarea?.focus());
+      }
+    }
+  }
+
+  controlsToggle?.addEventListener("click", () => {
+    setReaderMode(false);
+    setControlsOpen(!topicTopbar?.classList.contains("controls-open"));
+  });
+
+  readerModeBtn?.addEventListener("click", () => {
+    setReaderMode(!page.classList.contains("is-reader-mode"));
+  });
+
+  composerOpenBtn?.addEventListener("click", () => {
+    setComposerOpen(true, true);
+  });
+
+  composerCloseBtn?.addEventListener("click", () => {
+    setComposerOpen(false);
+  });
 
   if (topicSelect) {
     topicSelect.addEventListener("change", () => {
@@ -61,6 +114,8 @@
   });
 
   function setVisibility(value) {
+    if (!visibilityInput) return;
+
     visibilityInput.value = value;
     visibilityToggle?.querySelectorAll("[data-visibility]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.visibility === value);
@@ -138,10 +193,14 @@
   });
 
   function resetComposer() {
+    if (!editingEntryIdInput || !textarea || !submitBtn) return;
+
     editingEntryIdInput.value = "";
     textarea.value = "";
     submitBtn.textContent = "post";
     editingRow?.classList.add("hidden");
+    cancelEditBtn?.classList.add("hidden");
+    composerCloseBtn?.classList.remove("hidden");
     formStatus.textContent = "";
     setVisibility("public");
 
@@ -157,17 +216,27 @@
   }
 
   function startEditFromCard(card) {
+    if (!editingEntryIdInput || !textarea || !submitBtn) return;
+
     const id = card.dataset.entryId;
     const sourceEl = card.querySelector(".entry-source");
     const content = sourceEl ? JSON.parse(sourceEl.textContent || "\"\"") : "";
     const visibility = card.dataset.entryVisibility || "public";
     const entryDate = card.dataset.entryDate || "";
-    const tagData = card.dataset.entryTags ? JSON.parse(card.dataset.entryTags) : [];
+    let tagData = [];
+
+    try {
+      tagData = card.dataset.entryTags ? JSON.parse(card.dataset.entryTags) : [];
+    } catch (err) {
+      tagData = [];
+    }
 
     editingEntryIdInput.value = id;
     textarea.value = content;
     submitBtn.textContent = "save";
     editingRow?.classList.remove("hidden");
+    cancelEditBtn?.classList.remove("hidden");
+    composerCloseBtn?.classList.add("hidden");
     setVisibility(visibility);
 
     currentTags = tagData.map((tag) => tag.name);
@@ -184,12 +253,16 @@
       if (liveEditDateInput) liveEditDateInput.value = entryDate || "";
     }
 
-    textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    setComposerOpen(true);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    });
   }
 
   cancelEditBtn?.addEventListener("click", () => {
     resetComposer();
+    setComposerOpen(false);
   });
 
   function closeAllMenus() {
@@ -257,6 +330,8 @@
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!textarea || !visibilityInput || !editingEntryIdInput) return;
+
     formStatus.textContent = "";
 
     const content = textarea.value.trim();
@@ -313,6 +388,16 @@
     scrollFeedToBottom();
     window.addEventListener("load", scrollFeedToBottom);
   }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    setReaderMode(false);
+    setControlsOpen(false);
+    if (!editingEntryIdInput?.value) {
+      setComposerOpen(false);
+    }
+  });
 
   setVisibility("public");
   renderTagPills();
