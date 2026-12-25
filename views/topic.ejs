@@ -56,6 +56,10 @@
         <% } %>
 
         <%- include('partials/modeSlider', { mode, topic, topicPath }) %>
+
+        <% if (isOwner && (liveEntries.length || minuteGroups.length)) { %>
+          <button class="button secondary" id="select-mode-btn" type="button">select posts</button>
+        <% } %>
       </div>
 
       <% if (availableTags && availableTags.length) { %>
@@ -102,6 +106,19 @@
   </section>
 
   <% if (isOwner) { %>
+    <section class="bulk-bar card hidden" id="bulk-bar" aria-label="Change selected posts">
+      <div class="bulk-bar-row">
+        <span id="bulk-count" aria-live="polite">0 selected</span>
+        <button class="button small" id="bulk-select-all-btn" type="button">select all</button>
+      </div>
+      <div class="bulk-bar-row">
+        <button class="button primary" data-bulk-visibility="private" type="button" disabled>make private</button>
+        <button class="button primary" data-bulk-visibility="public" type="button" disabled>make public</button>
+        <button class="button" id="bulk-done-btn" type="button">done</button>
+      </div>
+      <p id="bulk-status" class="status bulk-status" role="status"></p>
+    </section>
+
     <section class="composer card is-collapsed" id="composer">
       <button class="composer-open button primary" id="composer-open-btn" type="button">
         + Add <%= mode === 'live' ? 'post' : 'minutes' %>

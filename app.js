@@ -38,7 +38,11 @@ const __dirname = path.dirname(__filename);
 
 const pgPool = new pg.Pool({
   connectionString: process.env.SESSION_DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
+  // Only the local sandbox turns SSL off; its throwaway database has none.
+  ssl:
+    process.env.SESSION_DATABASE_SSL === "disable"
+      ? false
+      : { rejectUnauthorized: false },
 });
 
 const PgStore = connectPgSimple(session);
@@ -49,7 +53,8 @@ app.set("trust proxy", 1);
 
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+// Bulk edits send one id per post, which can outgrow the 100kb default.
+app.use(express.json({ limit: "1mb" }));
 app.use(
   session({
     store: new PgStore({

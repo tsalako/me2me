@@ -9,6 +9,7 @@
   <script type="application/json" class="entry-source"><%- JSON.stringify(entry.content) %></script>
 
   <% if (isOwner) { %>
+    <input type="checkbox" class="entry-select" data-entry-select aria-label="Select post" />
     <div class="entry-actions">
       <button
         type="button"

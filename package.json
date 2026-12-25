@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
+    "sandbox": "npm --prefix sandbox install --no-audit --no-fund && node sandbox/start.js",
+    "test": "npm --prefix sandbox install --no-audit --no-fund && node --test sandbox/bulk-visibility.test.js",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy"

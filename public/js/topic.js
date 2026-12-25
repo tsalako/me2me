@@ -31,6 +31,13 @@
   const tagPillList = document.getElementById("tag-pill-list");
   const tagsInput = document.getElementById("tags-input");
 
+  const selectModeBtn = document.getElementById("select-mode-btn");
+  const bulkBar = document.getElementById("bulk-bar");
+  const bulkCount = document.getElementById("bulk-count");
+  const bulkSelectAllBtn = document.getElementById("bulk-select-all-btn");
+  const bulkStatus = document.getElementById("bulk-status");
+  const bulkVisibilityBtns = document.querySelectorAll("[data-bulk-visibility]");
+
   let currentTags = [];
 
   function setControlsOpen(isOpen) {
@@ -48,6 +55,7 @@
       readerModeBtn.textContent = isReading ? "exit" : "read";
     }
     if (isReading) {
+      setSelectMode(false);
       setControlsOpen(false);
       composer?.classList.add("is-collapsed");
     }
@@ -328,6 +336,147 @@
     }
   });
 
+  // --- Bulk visibility -----------------------------------------------------
+
+  let bulkSaving = false;
+
+  function entryCheckboxes() {
+    return Array.from(feed?.querySelectorAll("[data-entry-select]") || []);
+  }
+
+  function selectedCards() {
+    return entryCheckboxes()
+      .filter((box) => box.checked)
+      .map((box) => box.closest(".entry-card"));
+  }
+
+  function renderSelection() {
+    const boxes = entryCheckboxes();
+    const count = boxes.filter((box) => box.checked).length;
+
+    boxes.forEach((box) => {
+      box.disabled = bulkSaving;
+      box.closest(".entry-card").classList.toggle("is-selected", box.checked);
+    });
+    if (bulkCount) bulkCount.textContent = `${count} selected`;
+    if (bulkSelectAllBtn) {
+      bulkSelectAllBtn.textContent = count && count === boxes.length ? "clear all" : "select all";
+      bulkSelectAllBtn.disabled = bulkSaving;
+    }
+    bulkVisibilityBtns.forEach((btn) => {
+      btn.disabled = bulkSaving || !count;
+    });
+  }
+
+  function setSelectMode(isSelecting) {
+    if (!bulkBar || isSelecting === page.classList.contains("is-selecting")) return;
+
+    page.classList.toggle("is-selecting", isSelecting);
+    bulkBar.classList.toggle("hidden", !isSelecting);
+    // Hidden, not reset, so a half-written post survives.
+    composer?.classList.toggle("hidden", isSelecting);
+    if (selectModeBtn) {
+      selectModeBtn.textContent = isSelecting ? "done selecting" : "select posts";
+    }
+    bulkStatus.textContent = "";
+    entryCheckboxes().forEach((box) => {
+      box.checked = false;
+    });
+    renderSelection();
+    closeAllMenus();
+  }
+
+  selectModeBtn?.addEventListener("click", () => {
+    const isSelecting = !page.classList.contains("is-selecting");
+    if (isSelecting) {
+      setReaderMode(false);
+      setControlsOpen(false);
+    }
+    setSelectMode(isSelecting);
+  });
+
+  document.getElementById("bulk-done-btn")?.addEventListener("click", () => {
+    setSelectMode(false);
+  });
+
+  bulkSelectAllBtn?.addEventListener("click", () => {
+    const boxes = entryCheckboxes();
+    const shouldCheck = !boxes.every((box) => box.checked);
+    boxes.forEach((box) => {
+      box.checked = shouldCheck;
+    });
+    bulkStatus.textContent = "";
+    renderSelection();
+  });
+
+  // While selecting, a click anywhere on a post toggles it.
+  feed?.addEventListener("click", (event) => {
+    if (!page.classList.contains("is-selecting") || bulkSaving) return;
+    if (event.target.closest("a, [data-entry-select]")) return;
+
+    const box = event.target.closest(".entry-card")?.querySelector("[data-entry-select]");
+    if (!box) return;
+    box.checked = !box.checked;
+    bulkStatus.textContent = "";
+    renderSelection();
+  });
+
+  feed?.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-entry-select]")) return;
+    bulkStatus.textContent = "";
+    renderSelection();
+  });
+
+  async function applyBulkVisibility(visibility) {
+    const cards = selectedCards();
+    if (bulkSaving || !cards.length) return;
+
+    const newlyPublic = cards.filter((card) => card.dataset.entryVisibility !== "public").length;
+    if (visibility === "public" && newlyPublic) {
+      const confirmed = window.confirm(
+        `Make ${newlyPublic} private ${newlyPublic === 1 ? "post" : "posts"} public? ` +
+          "Anyone with the link to this topic will be able to read them."
+      );
+      if (!confirmed) return;
+    }
+
+    bulkSaving = true;
+    bulkStatus.textContent = "Saving…";
+    renderSelection();
+
+    try {
+      const res = await fetch(`/api/topics/${topicId}/entries/visibility`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visibility,
+          entryIds: cards.map((card) => card.dataset.entryId),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update posts.");
+
+      cards.forEach((card) => {
+        card.dataset.entryVisibility = visibility;
+        card.querySelector(".visibility-badge").textContent = visibility;
+        card.querySelector("[data-entry-select]").checked = false;
+        // Otherwise saving a post left open in the editor would undo this.
+        if (editingEntryIdInput?.value === card.dataset.entryId) setVisibility(visibility);
+      });
+      bulkStatus.textContent = `${cards.length} ${cards.length === 1 ? "post is" : "posts are"} now ${visibility}.`;
+    } catch (err) {
+      bulkStatus.textContent = err.message || "Failed to update posts.";
+    } finally {
+      bulkSaving = false;
+      renderSelection();
+    }
+  }
+
+  bulkVisibilityBtns.forEach((btn) => {
+    btn.addEventListener("click", () => applyBulkVisibility(btn.dataset.bulkVisibility));
+  });
+
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!textarea || !visibilityInput || !editingEntryIdInput) return;
@@ -392,6 +541,7 @@
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
 
+    setSelectMode(false);
     setReaderMode(false);
     setControlsOpen(false);
     if (!editingEntryIdInput?.value) {
