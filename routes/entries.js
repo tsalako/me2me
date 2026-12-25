@@ -7,6 +7,8 @@ import { parseTagsInput } from "../utils/tags.js";
 
 const router = express.Router();
 
+class MissingEntriesError extends Error {}
+
 function isEdited(entry) {
   return (
     entry.updatedAt &&
@@ -126,6 +128,74 @@ router.post("/api/topics/:topicId/entries", async (req, res, next) => {
       ok: true,
       entry: serializeEntry(entry, mode),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/api/topics/:topicId/entries/visibility", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      return res.status(401).json({ error: "Sign in required." });
+    }
+
+    const topic = await prisma.topic.findUnique({
+      where: { id: req.params.topicId },
+    });
+
+    if (!topic) {
+      return res.status(404).json({ error: "Topic not found." });
+    }
+
+    if (topic.ownerId !== req.currentUser.id) {
+      return res.status(403).json({ error: "Only the topic owner can edit." });
+    }
+
+    // Never fall back to a default here: a bad value must not publish posts.
+    const { visibility, entryIds } = req.body;
+    if (visibility !== "public" && visibility !== "private") {
+      return res.status(400).json({ error: "Visibility must be public or private." });
+    }
+
+    if (
+      !Array.isArray(entryIds) ||
+      !entryIds.length ||
+      !entryIds.every((id) => typeof id === "string")
+    ) {
+      return res.status(400).json({ error: "Select at least one post." });
+    }
+
+    const ids = [...new Set(entryIds)];
+
+    // Raw SQL so updatedAt is left alone; Prisma would bump it and every
+    // post in the batch would show up as "edited".
+    const allUpdated = await prisma
+      .$transaction(async (tx) => {
+        const count = await tx.$executeRaw`
+          UPDATE "Entry"
+          SET "visibility" = ${visibility}::"Visibility"
+          WHERE "topicId" = ${topic.id} AND "id" = ANY(${ids})
+        `;
+        if (count !== ids.length) throw new MissingEntriesError();
+
+        await tx.topic.update({
+          where: { id: topic.id },
+          data: { updatedAt: new Date() },
+        });
+        return true;
+      })
+      .catch((err) => {
+        if (err instanceof MissingEntriesError) return false;
+        throw err;
+      });
+
+    if (!allUpdated) {
+      return res.status(409).json({
+        error: "Some selected posts no longer exist. Nothing was changed. Reload and try again.",
+      });
+    }
+
+    res.json({ ok: true, visibility, entryIds: ids });
   } catch (err) {
     next(err);
   }

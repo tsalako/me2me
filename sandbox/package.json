@@ -1,0 +1,10 @@
+{
+  "name": "me2me-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway local database for trying me2me without production data. Not used in production.",
+  "dependencies": {
+    "embedded-postgres": "17.5.0-beta.15"
+  }
+}

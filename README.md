@@ -33,6 +33,19 @@ npx prisma migrate dev --name init
 npm start
 ```
 
+## Try it without real data
+
+```bash
+npm run sandbox
+```
+
+Then open http://localhost:3101 and sign in as the made-up owner or visitor.
+
+This starts the app against its own temporary Postgres, filled with made-up posts.
+It ignores the values in your `.env`, needs no Google login, and deletes its data when you press Ctrl+C.
+
+`npm test` runs the automated checks against the same kind of temporary database.
+
 ## Notes
 
 - This starter uses `user_sessions` for the session store table.

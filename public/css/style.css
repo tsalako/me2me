@@ -357,6 +357,63 @@ h1 {
   background: rgba(0, 0, 0, 0.06);
 }
 
+.entry-select {
+  display: none;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.is-selecting .entry-select {
+  display: block;
+}
+
+.is-selecting .entry-actions {
+  display: none;
+}
+
+.is-selecting .entry-card {
+  cursor: pointer;
+}
+
+.entry-card.is-selected {
+  border-color: var(--accent);
+  background: #f1ebe1;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.bulk-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-bar .button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bulk-status {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.bulk-status:empty {
+  display: none;
+}
+
 .minute-group + .minute-group {
   margin-top: 18px;
 }
@@ -636,6 +693,15 @@ h1 {
   .entry-card {
     margin-bottom: 10px;
     padding: 14px;
+  }
+
+  .bulk-bar-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .bulk-bar .button {
+    white-space: nowrap;
   }
 
   .composer {

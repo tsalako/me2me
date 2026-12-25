@@ -6,9 +6,10 @@
   data-entry-date="<%= entry.entryDate ? new Date(entry.entryDate).toISOString().slice(0, 10) : '' %>"
   data-entry-tags="<%= JSON.stringify(entry.tags || []) %>"
 >
-  <script type="application/json" class="entry-source"><%- JSON.stringify(entry.content) %></script>
-
   <% if (isOwner) { %>
+    <%# Raw text for the edit form. Escaping "<" stops a post from closing this tag and injecting HTML. %>
+    <script type="application/json" class="entry-source"><%- JSON.stringify(entry.content).replace(/</g, "\\u003c") %></script>
+    <input type="checkbox" class="entry-select" data-entry-select aria-label="Select post" />
     <div class="entry-actions">
       <button
         type="button"
