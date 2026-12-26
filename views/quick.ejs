@@ -23,6 +23,7 @@
         <% topics.forEach((topic) => { %>
           <option
             value="<%= topic.id %>"
+            data-tags="<%= JSON.stringify(topicTags[topic.id]) %>"
             data-path="/t/<%= topic.id %>-<%= topic.slug %>"
             <%= topic.id === selectedTopicId ? 'selected' : '' %>
           ><%= topic.title %></option>
@@ -56,7 +57,15 @@
 
       <label class="field-inline">
         <span>tags</span>
-        <input id="quick-tags" type="text" class="input" placeholder="optional, comma separated" />
+        <span class="tag-suggest-wrap">
+          <input
+            id="quick-tags"
+            type="text"
+            class="input"
+            placeholder="optional, comma separated"
+            aria-label="Tags"
+          />
+        </span>
       </label>
 
       <button type="submit" class="button primary" id="quick-submit">post</button>
@@ -69,6 +78,7 @@
     </section>
   <% } %>
 </main>
+<script src="/js/tagSuggest.js"></script>
 <script src="/js/quick.js"></script>
 </body>
 </html>

@@ -185,6 +185,19 @@
     syncTagsInput();
   }
 
+  if (tagInput) {
+    const suggestions = JSON.parse(tagInput.dataset.suggestions);
+    window.attachTagSuggestions(tagInput, {
+      getOptions: () => suggestions,
+      getSelected: () => currentTags,
+      onPick: (name) => {
+        const before = tagInput.value.split(",").slice(0, -1);
+        addTagsFromInput([...before, name].join(","));
+        tagInput.value = "";
+      },
+    });
+  }
+
   tagInput?.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();

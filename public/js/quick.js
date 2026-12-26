@@ -26,6 +26,10 @@
     return `${topicSelect.selectedOptions[0].dataset.path}?mode=${mode}`;
   }
 
+  function topicTags() {
+    return JSON.parse(topicSelect.selectedOptions[0].dataset.tags);
+  }
+
   function markActive(attribute, value) {
     form.querySelectorAll(`[data-quick-${attribute}]`).forEach((btn) => {
       const isActive = btn.getAttribute(`data-quick-${attribute}`) === value;
@@ -142,6 +146,7 @@
     saveDraft();
   });
   tagsInput.addEventListener("input", saveDraft);
+  window.attachTagSuggestions(tagsInput, { getOptions: topicTags });
   document.addEventListener("visibilitychange", refreshToday);
 
   textarea.addEventListener("keydown", (event) => {
@@ -193,6 +198,12 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
+
+      // Offer tags that are new to this topic from the next post on.
+      const names = data.entry.tags.map((tag) => tag.name);
+      topicSelect.selectedOptions[0].dataset.tags = JSON.stringify([
+        ...new Set([...topicTags(), ...names]),
+      ]);
 
       textarea.value = "";
       tagsInput.value = "";

@@ -154,13 +154,17 @@
           <div class="tag-editor">
             <label class="field-inline tag-editor-field">
               <span>tags</span>
-              <input
-                id="tag-input"
-                type="text"
-                class="input"
-                placeholder="add tags, comma separated"
-                autocomplete="off"
-              />
+              <span class="tag-suggest-wrap">
+                <input
+                  id="tag-input"
+                  type="text"
+                  class="input"
+                  placeholder="add tags, comma separated"
+                  autocomplete="off"
+                  aria-label="Tags"
+                  data-suggestions="<%= JSON.stringify(tagSuggestions) %>"
+                />
+              </span>
             </label>
 
             <div id="tag-pill-list" class="tag-pill-list"></div>
@@ -207,6 +211,7 @@
   <% } %>
 </main>
 
+<script src="/js/tagSuggest.js"></script>
 <script src="/js/topic.js"></script>
 </body>
 </html>

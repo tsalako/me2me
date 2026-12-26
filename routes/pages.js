@@ -3,6 +3,7 @@ import { requireAuth } from "../middleware/requireAuth.js";
 import { prisma } from "../utils/prisma.js";
 import { parseTopicId, topicPath } from "../utils/topicUrl.js";
 import { APP_TIMEZONE, formatDateTime, formatDayHeading, todayDateInput } from "../utils/time.js";
+import { tagNamesByTopic } from "../utils/topicTags.js";
 import { slugify } from "../utils/slugify.js";
 import { decryptContent } from "../utils/crypto.js";
 import { renderMarkdown } from "../utils/markdown.js";
@@ -99,6 +100,7 @@ router.get("/quick", requireAuth, async (req, res, next) => {
     res.render("quick", {
       appName: "me2me",
       topics,
+      topicTags: await tagNamesByTopic(topics.map((topic) => topic.id)),
       selectedTopicId: lastEntry?.topicId || topics[0]?.id,
       timeZone: APP_TIMEZONE,
       todayDateInput: todayDateInput(),
@@ -227,6 +229,7 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
       liveEntries,
       minuteGroups,
       availableTags,
+      tagSuggestions: isOwner ? (await tagNamesByTopic([topic.id]))[topic.id] : [],
       activeTagSlug,
       topicPath,
       todayDateInput: todayDateInput(),
