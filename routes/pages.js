@@ -1,7 +1,8 @@
 import express from "express";
+import { requireAuth } from "../middleware/requireAuth.js";
 import { prisma } from "../utils/prisma.js";
 import { parseTopicId, topicPath } from "../utils/topicUrl.js";
-import { formatDateTime, formatDayHeading } from "../utils/time.js";
+import { APP_TIMEZONE, formatDateTime, formatDayHeading, todayDateInput } from "../utils/time.js";
 import { slugify } from "../utils/slugify.js";
 import { decryptContent } from "../utils/crypto.js";
 import { renderMarkdown } from "../utils/markdown.js";
@@ -68,6 +69,39 @@ router.get("/", async (req, res, next) => {
       topics,
       topicPath,
       googleClientId: process.env.GOOGLE_CLIENT_ID,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/quick", requireAuth, async (req, res, next) => {
+  try {
+    const [topics, lastEntry] = await Promise.all([
+      prisma.topic.findMany({
+        where: { ownerId: req.currentUser.id },
+        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      }),
+      // The topic last posted to. topic.updatedAt won't do: edits, deletes and
+      // bulk changes bump it too.
+      prisma.entry.findFirst({
+        where: {
+          createdById: req.currentUser.id,
+          topic: { ownerId: req.currentUser.id },
+          // Live posts can be re-dated into the future; don't let one stick.
+          createdAt: { lte: new Date() },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { topicId: true },
+      }),
+    ]);
+
+    res.render("quick", {
+      appName: "me2me",
+      topics,
+      selectedTopicId: lastEntry?.topicId || topics[0]?.id,
+      timeZone: APP_TIMEZONE,
+      todayDateInput: todayDateInput(),
     });
   } catch (err) {
     next(err);
@@ -195,9 +229,7 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
       availableTags,
       activeTagSlug,
       topicPath,
-      todayDateInput: new Intl.DateTimeFormat("en-CA", {
-        timeZone: process.env.APP_TIMEZONE || "America/Los_Angeles",
-      }).format(new Date()),
+      todayDateInput: todayDateInput(),
     });
   } catch (err) {
     next(err);
