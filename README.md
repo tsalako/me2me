@@ -50,6 +50,7 @@ It ignores the values in your `.env`, needs no Google login, and deletes its dat
 
 - This starter uses `user_sessions` for the session store table.
 - Topic URLs use `id-slug` format, but only the id is used for lookup.
+- `/quick` posts to a topic without opening it. It starts on the topic you last posted to.
 - Only topic owners can post.
 - Shared viewers can only see public entries.
 - Timestamps are rendered in `America/Los_Angeles` by default.

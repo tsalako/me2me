@@ -543,6 +543,93 @@ h1 {
   margin: 0 auto;
 }
 
+.home-card .section-header {
+  margin-bottom: 14px;
+}
+
+.home-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.quick-shell {
+  max-width: 700px;
+  display: grid;
+  gap: 12px;
+}
+
+.quick-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quick-nav a {
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quick-form {
+  display: grid;
+  gap: 12px;
+}
+
+.quick-form .select-input {
+  min-width: 0;
+}
+
+.quick-form .textarea {
+  min-height: 150px;
+}
+
+.quick-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.quick-controls .segmented-control {
+  flex: 1 1 240px;
+}
+
+.quick-controls .segment {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-form .status {
+  margin: 0;
+}
+
+.quick-form .status:empty {
+  display: none;
+}
+
+.quick-posted h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.quick-posted ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-posted-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-posted .topic-list-item {
+  display: block;
+}
+
 .topic-list {
   display: grid;
   gap: 10px;
@@ -559,7 +646,8 @@ h1 {
 }
 
 @media (max-width: 720px) {
-  body {
+  /* Topic pages scroll their own feed; every other page scrolls normally. */
+  body:has(.topic-shell) {
     overflow: hidden;
   }
 

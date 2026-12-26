@@ -1,0 +1,74 @@
+<%- include('partials/head', { title: `${appName} · quick post` }) %>
+<%- include('partials/header', { appName, currentUser }) %>
+<main
+  class="page-shell quick-shell"
+  data-quick-page
+  data-user-id="<%= currentUser.id %>"
+  data-time-zone="<%= timeZone %>"
+>
+  <nav class="quick-nav">
+    <a href="/">← all topics</a>
+    <% if (topics.length) { %>
+      <a href="/" id="quick-open-topic">open topic →</a>
+    <% } %>
+  </nav>
+
+  <% if (!topics.length) { %>
+    <section class="card">
+      <p class="empty-state">No topics yet. Go to all topics and create one first.</p>
+    </section>
+  <% } else { %>
+    <form class="card quick-form" id="quick-form" autocomplete="off">
+      <select id="quick-topic" class="input select-input" aria-label="Topic">
+        <% topics.forEach((topic) => { %>
+          <option
+            value="<%= topic.id %>"
+            data-path="/t/<%= topic.id %>-<%= topic.slug %>"
+            <%= topic.id === selectedTopicId ? 'selected' : '' %>
+          ><%= topic.title %></option>
+        <% }) %>
+      </select>
+
+      <textarea
+        id="quick-content"
+        class="input textarea"
+        rows="5"
+        placeholder="What's on your mind?"
+        aria-label="Post"
+        autofocus
+      ></textarea>
+
+      <div class="quick-controls">
+        <div class="segmented-control" role="group" aria-label="Post to">
+          <button type="button" class="segment active" data-quick-mode="live" aria-pressed="true">live thread</button>
+          <button type="button" class="segment" data-quick-mode="minutes" aria-pressed="false">minutes</button>
+        </div>
+        <div class="segmented-control" role="group" aria-label="Visibility">
+          <button type="button" class="segment active" data-quick-visibility="public" aria-pressed="true">public</button>
+          <button type="button" class="segment" data-quick-visibility="private" aria-pressed="false">private</button>
+        </div>
+      </div>
+
+      <label class="field-inline hidden" id="quick-date-wrap">
+        <span>day</span>
+        <input id="quick-date" type="date" class="input" value="<%= todayDateInput %>" />
+      </label>
+
+      <label class="field-inline">
+        <span>tags</span>
+        <input id="quick-tags" type="text" class="input" placeholder="optional, comma separated" />
+      </label>
+
+      <button type="submit" class="button primary" id="quick-submit">post</button>
+      <p class="status" id="quick-status" role="status"></p>
+    </form>
+
+    <section class="card quick-posted hidden" id="quick-posted">
+      <h2>Just posted</h2>
+      <ul id="quick-posted-list"></ul>
+    </section>
+  <% } %>
+</main>
+<script src="/js/quick.js"></script>
+</body>
+</html>
