@@ -594,6 +594,8 @@ h1 {
 .quick-shell {
   max-width: 700px;
   display: grid;
+  /* Lets long text shrink to fit; a plain grid column grows with it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -611,6 +613,7 @@ h1 {
 
 .quick-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -652,6 +655,7 @@ h1 {
 
 .quick-posted ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -667,6 +671,12 @@ h1 {
 
 .quick-posted .topic-list-item {
   display: block;
+}
+
+.topic-title,
+.quick-form .status {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .topic-list {
