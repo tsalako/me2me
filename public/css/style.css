@@ -584,9 +584,11 @@ h1 {
   margin-bottom: 14px;
 }
 
-.home-actions {
-  display: flex;
-  gap: 8px;
+.quick-post-link {
+  display: block;
+  max-width: 700px;
+  margin: 0 auto 12px;
+  text-align: center;
 }
 
 .quick-shell {
