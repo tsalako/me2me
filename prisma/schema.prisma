@@ -30,6 +30,7 @@ model User {
   topics     Topic[]
   entries    Entry[]  @relation("EntryAuthor")
   tags       Tag[]
+  hearts     Heart[]
 }
 
 model Topic {
@@ -65,9 +66,23 @@ model Entry {
   topic             Topic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
   createdBy         User        @relation("EntryAuthor", fields: [createdById], references: [id], onDelete: Cascade)
   entryTags         EntryTag[]
+  hearts            Heart[]
 
   @@index([topicId, mode, createdAt])
   @@index([topicId, mode, entryDate])
+}
+
+// One per person per post. Left by people a topic is shared with.
+model Heart {
+  entryId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  entry     Entry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, userId])
+  @@index([userId])
 }
 
 model Tag {

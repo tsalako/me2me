@@ -30,6 +30,33 @@ router.post("/api/topics", async (req, res, next) => {
   }
 });
 
+router.delete("/api/topics/:topicId", async (req, res, next) => {
+  try {
+    if (!req.currentUser) {
+      return res.status(401).json({ error: "Sign in required." });
+    }
+
+    const topic = await prisma.topic.findUnique({
+      where: { id: req.params.topicId },
+    });
+
+    if (!topic) {
+      return res.status(404).json({ error: "Topic not found." });
+    }
+
+    if (topic.ownerId !== req.currentUser.id) {
+      return res.status(403).json({ error: "Only the topic owner can delete." });
+    }
+
+    // The database deletes the topic's posts, and their hearts, along with it.
+    await prisma.topic.delete({ where: { id: topic.id } });
+
+    res.json({ ok: true, topicId: topic.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/api/my-topics", async (req, res, next) => {
   try {
     if (!req.currentUser) {

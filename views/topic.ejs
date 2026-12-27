@@ -33,7 +33,16 @@
 
     <div class="topic-controls-panel" id="topic-controls-panel">
       <% if (isOwner) { %>
-        <h1 class="topic-title-heading owner-title"><%= topic.title %></h1>
+        <div class="topic-heading-row">
+          <h1 class="topic-title-heading owner-title"><%= topic.title %></h1>
+          <button
+            class="button small danger"
+            id="delete-topic-btn"
+            type="button"
+            data-title="<%= topic.title %>"
+            data-post-count="<%= postCount %>"
+          >delete topic</button>
+        </div>
       <% } %>
 
       <div class="topic-topbar-row">

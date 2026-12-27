@@ -44,5 +44,21 @@
     <% if (entry.isEdited) { %>
       <span class="edited-badge">edited</span>
     <% } %>
+
+    <% if (!isOwner) { %>
+      <button
+        type="button"
+        class="heart-button"
+        data-entry-heart
+        aria-label="Heart this post"
+        aria-pressed="<%= entry.hearts.length ? 'true' : 'false' %>"
+      ><%- include('heartIcon') %></button>
+    <% } else if (entry._count.hearts) { %>
+      <span
+        class="heart-count"
+        role="img"
+        aria-label="<%= entry._count.hearts %> <%= entry._count.hearts === 1 ? 'heart' : 'hearts' %>"
+      ><%- include('heartIcon') %><%= entry._count.hearts %></span>
+    <% } %>
   </div>
 </article>

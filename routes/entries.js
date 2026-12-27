@@ -324,4 +324,60 @@ router.delete("/api/entries/:entryId", async (req, res, next) => {
   }
 });
 
+// Finds a post the current user may heart, or answers the request and returns null.
+async function findHeartableEntry(req, res) {
+  if (!req.currentUser) {
+    res.status(401).json({ error: "Sign in required." });
+    return null;
+  }
+
+  const entry = await prisma.entry.findUnique({
+    where: { id: req.params.entryId },
+    include: { topic: true },
+  });
+  const isOwner = entry?.topic.ownerId === req.currentUser.id;
+
+  // Same answer for private as for missing, so private posts stay hidden.
+  if (!entry || (entry.visibility !== "public" && !isOwner)) {
+    res.status(404).json({ error: "Entry not found." });
+    return null;
+  }
+
+  if (isOwner) {
+    res.status(403).json({ error: "You can't heart your own post." });
+    return null;
+  }
+
+  return entry;
+}
+
+router.put("/api/entries/:entryId/heart", async (req, res, next) => {
+  try {
+    const entry = await findHeartableEntry(req, res);
+    if (!entry) return;
+
+    await prisma.heart.createMany({
+      data: [{ entryId: entry.id, userId: req.currentUser.id }],
+      skipDuplicates: true,
+    });
+    res.json({ ok: true, hearted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/api/entries/:entryId/heart", async (req, res, next) => {
+  try {
+    const entry = await findHeartableEntry(req, res);
+    if (!entry) return;
+
+    await prisma.heart.deleteMany({
+      where: { entryId: entry.id, userId: req.currentUser.id },
+    });
+    res.json({ ok: true, hearted: false });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
