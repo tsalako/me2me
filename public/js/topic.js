@@ -39,6 +39,7 @@
   const bulkVisibilityBtns = document.querySelectorAll("[data-bulk-visibility]");
 
   let currentTags = [];
+  let savingEntry = false;
 
   function setControlsOpen(isOpen) {
     topicTopbar?.classList.toggle("controls-open", isOpen);
@@ -186,9 +187,8 @@
   }
 
   if (tagInput) {
-    const suggestions = JSON.parse(tagInput.dataset.suggestions);
     window.attachTagSuggestions(tagInput, {
-      getOptions: () => suggestions,
+      getOptions: () => JSON.parse(tagInput.dataset.suggestions),
       getSelected: () => currentTags,
       onPick: (name) => {
         const before = tagInput.value.split(",").slice(0, -1);
@@ -233,11 +233,13 @@
     liveEditDateWrap?.classList.add("hidden");
     if (mode === "minutes") {
       minutesDateWrap?.classList.remove("hidden");
+      // Back to today, rather than the date of the post just edited.
+      if (minutesDateInput) minutesDateInput.value = minutesDateInput.defaultValue;
     }
   }
 
   function startEditFromCard(card) {
-    if (!editingEntryIdInput || !textarea || !submitBtn) return;
+    if (!editingEntryIdInput || !textarea || !submitBtn || savingEntry) return;
 
     const id = card.dataset.entryId;
     const sourceEl = card.querySelector(".entry-source");
@@ -282,9 +284,90 @@
   }
 
   cancelEditBtn?.addEventListener("click", () => {
+    if (savingEntry) return;
     resetComposer();
     setComposerOpen(false);
   });
+
+  // --- Updating the feed without reloading the page ------------------------
+
+  let latestRefresh = 0;
+  let refreshPending = false;
+
+  function cardList() {
+    return Array.from(feed.querySelectorAll(".entry-card"));
+  }
+
+  function findCard(entryId) {
+    return cardList().find((card) => card.dataset.entryId === entryId);
+  }
+
+  function offsetInFeed(card) {
+    return card.getBoundingClientRect().top - feed.getBoundingClientRect().top;
+  }
+
+  // Remembers where a visible post sits, and returns a function that puts it
+  // back there once the posts have been replaced.
+  function holdScrollPosition(changedId) {
+    const before = cardList();
+    const previousId = (cards, id) =>
+      cards[cards.findIndex((card) => card.dataset.entryId === id) - 1]?.dataset.entryId;
+
+    const visible = before
+      .filter((card) => {
+        const top = offsetInFeed(card);
+        return top < feed.clientHeight && top + card.offsetHeight > 0;
+      })
+      .map((card) => ({ id: card.dataset.entryId, top: offsetInFeed(card) }));
+    const changedPrevious = previousId(before, changedId);
+    const scrollTop = feed.scrollTop;
+
+    return () => {
+      const after = cardList();
+      // Follow the changed post, unless a new date moved it somewhere else.
+      const stayed =
+        after.some((card) => card.dataset.entryId === changedId) &&
+        previousId(after, changedId) === changedPrevious;
+      const anchor =
+        (stayed && visible.find(({ id }) => id === changedId)) ||
+        visible.find(({ id }) => id !== changedId && findCard(id));
+
+      feed.scrollTop = scrollTop;
+      if (anchor) feed.scrollTop += offsetInFeed(findCard(anchor.id)) - anchor.top;
+    };
+  }
+
+  // Swaps in the posts and tag filters as the server now renders them, so
+  // dates, tags and filters never have to be worked out twice.
+  async function refreshFeed(changedId) {
+    const refresh = ++latestRefresh;
+    refreshPending = true;
+
+    try {
+      const res = await fetch(window.location.href, { cache: "no-store" });
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+      if (refresh !== latestRefresh) return; // A newer one is on its way.
+
+      const newFeed = doc.getElementById("feed");
+      if (!res.ok || !newFeed) throw new Error("Could not load the topic.");
+
+      const restoreScrollPosition = holdScrollPosition(changedId);
+      feed.replaceChildren(...newFeed.childNodes);
+
+      for (const id of ["tag-filters", "select-mode-btn"]) {
+        const current = document.getElementById(id);
+        const updated = doc.getElementById(id);
+        current.classList.toggle("hidden", updated.classList.contains("hidden"));
+        if (id === "tag-filters") current.replaceChildren(...updated.childNodes);
+      }
+      tagInput.dataset.suggestions = doc.getElementById("tag-input").dataset.suggestions;
+
+      restoreScrollPosition();
+      renderSelection();
+    } finally {
+      if (refresh === latestRefresh) refreshPending = false;
+    }
+  }
 
   function closeAllMenus() {
     document.querySelectorAll("[data-entry-menu]").forEach((menu) => {
@@ -341,8 +424,10 @@
         if (!res.ok) throw new Error(data.error || "Failed to delete entry.");
 
         card?.remove();
-        formStatus.textContent = "Entry deleted.";
         if (editingEntryIdInput.value === entryId) resetComposer();
+        formStatus.textContent = "Entry deleted.";
+        // Tidies up day headings and tag filters; the post is already gone.
+        refreshFeed().catch(() => {});
       } catch (err) {
         formStatus.textContent = err.message || "Failed to delete entry.";
       }
@@ -477,6 +562,8 @@
         // Otherwise saving a post left open in the editor would undo this.
         if (editingEntryIdInput?.value === card.dataset.entryId) setVisibility(visibility);
       });
+      // A refresh that started before this change would undo it on screen.
+      if (refreshPending) refreshFeed().catch(() => {});
       bulkStatus.textContent = `${cards.length} ${cards.length === 1 ? "post is" : "posts are"} now ${visibility}.`;
     } catch (err) {
       bulkStatus.textContent = err.message || "Failed to update posts.";
@@ -492,7 +579,7 @@
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!textarea || !visibilityInput || !editingEntryIdInput) return;
+    if (!textarea || !visibilityInput || !editingEntryIdInput || savingEntry) return;
 
     formStatus.textContent = "";
 
@@ -520,6 +607,13 @@
       payload.entryDate = liveEditDateInput.value;
     }
 
+    savingEntry = true;
+    submitBtn.disabled = true;
+    // Read-only rather than disabled, which would close a phone's keyboard.
+    textarea.readOnly = true;
+    formStatus.textContent = "Saving…";
+
+    let savedId;
     try {
       const res = await fetch(
         isUpdate ? `/api/entries/${editingId}` : `/api/topics/${topicId}/entries`,
@@ -533,9 +627,39 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Request failed.");
 
-      window.location.reload();
+      savedId = data.entry.id;
     } catch (err) {
       formStatus.textContent = err.message || "Something went wrong.";
+      return;
+    } finally {
+      savingEntry = false;
+      submitBtn.disabled = false;
+      textarea.readOnly = false;
+    }
+
+    resetComposer();
+    formStatus.textContent = isUpdate ? "Saved." : "Posted.";
+    if (isUpdate) setComposerOpen(false);
+    else textarea.focus();
+
+    try {
+      await refreshFeed(savedId);
+    } catch (err) {
+      setComposerOpen(true);
+      formStatus.textContent = "Saved, but the page couldn't update. Refresh to see it.";
+      return;
+    }
+
+    if (isUpdate) return;
+    const card = findCard(savedId);
+    if (!card) {
+      formStatus.textContent = "Posted. The tag filter is hiding it.";
+    } else {
+      // Bring the new post into view, scrolling only as far as needed.
+      const top = offsetInFeed(card);
+      const below = top + card.offsetHeight + 12 - feed.clientHeight;
+      if (top < 0) feed.scrollTop += top;
+      else if (below > 0) feed.scrollTop += Math.min(top, below);
     }
   });
 
