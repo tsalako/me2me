@@ -57,13 +57,16 @@
 
         <%- include('partials/modeSlider', { mode, topic, topicPath }) %>
 
-        <% if (isOwner && (liveEntries.length || minuteGroups.length)) { %>
-          <button class="button secondary" id="select-mode-btn" type="button">select posts</button>
+        <% if (isOwner) { %>
+          <button
+            class="button secondary <%= liveEntries.length || minuteGroups.length ? '' : 'hidden' %>"
+            id="select-mode-btn"
+            type="button"
+          >select posts</button>
         <% } %>
       </div>
 
-      <% if (availableTags && availableTags.length) { %>
-        <div class="tag-filter-row card">
+      <div class="tag-filter-row card <%= availableTags.length ? '' : 'hidden' %>" id="tag-filters">
           <a
             class="tag-pill filter-pill <%= !activeTagSlug ? 'active' : '' %>"
             href="<%= topicPath(topic, mode) %>"
@@ -75,8 +78,7 @@
               href="<%= `${topicPath(topic, mode)}&tag=${encodeURIComponent(tag.slug)}` %>"
             ><%= tag.name %></a>
           <% }) %>
-          </div>
-      <% } %>
+      </div>
     </div>
   </section>
 
