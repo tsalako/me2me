@@ -88,5 +88,21 @@ export async function seed(prisma) {
     mixed: await createTopic(owner, "Weekend projects", mixedLive, mixedMinutes),
   };
 
-  return { owner, visitor, topics };
+  // A few hearts: some posts with one, one post with two.
+  const friend = await prisma.user.create({
+    data: { googleSub: "sandbox-friend", email: "friend@example.test", name: "Sandbox friend" },
+  });
+  const hearted = await prisma.entry.findMany({
+    where: { topicId: topics.mixed.id, mode: "live", visibility: "public" },
+    orderBy: { createdAt: "desc" },
+    take: 3,
+  });
+  await prisma.heart.createMany({
+    data: [
+      ...hearted.map((entry) => ({ entryId: entry.id, userId: friend.id })),
+      { entryId: hearted[1].id, userId: visitor.id },
+    ],
+  });
+
+  return { owner, visitor, friend, topics };
 }

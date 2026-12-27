@@ -122,6 +122,63 @@
     }
   });
 
+  const deleteTopicBtn = document.getElementById("delete-topic-btn");
+
+  deleteTopicBtn?.addEventListener("click", async () => {
+    const { title } = deleteTopicBtn.dataset;
+    const postCount = Number(deleteTopicBtn.dataset.postCount);
+
+    if (postCount) {
+      const answer = window.prompt(
+        `Delete "${title}" and ${postCount === 1 ? "its 1 post" : `all ${postCount} of its posts`}, ` +
+          "including live thread, minutes and private posts? This can't be undone.\n\n" +
+          'Type "delete" to confirm.'
+      );
+      if (answer === null) return;
+      if (answer.trim().toLowerCase() !== "delete") {
+        window.alert("Nothing was deleted.");
+        return;
+      }
+    } else if (!window.confirm(`Delete "${title}"? It has no posts.`)) {
+      return;
+    }
+
+    deleteTopicBtn.disabled = true;
+    try {
+      const res = await fetch(`/api/topics/${topicId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete topic.");
+      window.location.replace("/");
+    } catch (err) {
+      deleteTopicBtn.disabled = false;
+      window.alert(err.message || "Failed to delete topic.");
+    }
+  });
+
+  // Hearts, for people the topic is shared with.
+  feed?.addEventListener("click", async (event) => {
+    const btn = event.target.closest("[data-entry-heart]");
+    if (!btn || btn.disabled) return;
+
+    const hearted = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(hearted));
+    btn.disabled = true;
+
+    try {
+      const entryId = btn.closest(".entry-card").dataset.entryId;
+      const res = await fetch(`/api/entries/${entryId}/heart`, {
+        method: hearted ? "PUT" : "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    } catch (err) {
+      btn.setAttribute("aria-pressed", String(!hearted));
+      window.alert(`Your heart wasn't saved. (${err.message})`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   function setVisibility(value) {
     if (!visibilityInput) return;
 
@@ -360,6 +417,7 @@
         current.classList.toggle("hidden", updated.classList.contains("hidden"));
         if (id === "tag-filters") current.replaceChildren(...updated.childNodes);
       }
+      deleteTopicBtn.dataset.postCount = doc.getElementById("delete-topic-btn").dataset.postCount;
       tagInput.dataset.suggestions = doc.getElementById("tag-input").dataset.suggestions;
 
       restoreScrollPosition();

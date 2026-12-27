@@ -172,8 +172,22 @@ h1 {
   margin: 0;
 }
 
+.topic-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .owner-title {
+  min-width: 0;
   line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.button.danger {
+  flex: 0 0 auto;
+  color: #a11;
 }
 
 .input,
@@ -346,6 +360,49 @@ h1 {
   gap: 8px;
   font-size: 0.9rem;
   color: rgba(0, 0, 0, 0.6);
+}
+
+.heart-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.heart-button {
+  /* Where owners have the post menu, which visitors don't get. */
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.heart-button[aria-pressed="true"],
+.heart-count {
+  color: #b3261e;
+}
+
+.heart-button[aria-pressed="true"] .heart-icon,
+.heart-count .heart-icon {
+  fill: currentColor;
+}
+
+.heart-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.heart-count .heart-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .visibility-badge,
@@ -815,6 +872,12 @@ h1 {
 
   .owner-title {
     display: none;
+  }
+
+  /* Last in the controls, away from the everyday ones. */
+  .topic-heading-row {
+    order: 1;
+    justify-content: flex-end;
   }
 
   .tag-filter-row {

@@ -165,6 +165,10 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
             tag: { name: "asc" },
           },
         },
+        // Owners get the count; visitors only learn about their own heart.
+        ...(isOwner
+          ? { _count: { select: { hearts: true } } }
+          : { hearts: { where: { userId: req.currentUser.id } } }),
       },
       orderBy:
         mode === "live"
@@ -229,6 +233,7 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
       liveEntries,
       minuteGroups,
       availableTags,
+      postCount: isOwner ? await prisma.entry.count({ where: { topicId: topic.id } }) : 0,
       tagSuggestions: isOwner ? (await tagNamesByTopic([topic.id]))[topic.id] : [],
       activeTagSlug,
       topicPath,
