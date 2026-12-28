@@ -6,13 +6,21 @@
   data-topic-page
   data-topic-id="<%= topic.id %>"
   data-mode="<%= mode %>"
+  data-visibility-filter="<%= filters.visibility || '' %>"
   data-is-owner="<%= isOwner ? 'true' : 'false' %>"
 >
   <section class="topic-topbar card" id="topic-topbar">
     <div class="topic-mobile-summary">
       <div class="topic-mobile-title-wrap">
         <h1 class="topic-mobile-title"><%= topic.title %></h1>
-        <p class="topic-mobile-mode subtle-text"><%= mode === 'live' ? 'live thread' : 'minutes' %></p>
+        <p class="topic-mobile-mode subtle-text"><%=
+          [
+            mode === 'live' ? 'live thread' : 'minutes',
+            filters.visibility,
+            filters.hearted && 'hearted',
+            activeTagName,
+          ].filter(Boolean).join(' · ')
+        %></p>
       </div>
       <div class="topic-mobile-actions">
         <button
@@ -64,7 +72,7 @@
           </div>
         <% } %>
 
-        <%- include('partials/modeSlider', { mode, topic, topicPath }) %>
+        <%- include('partials/modeSlider', { mode, topic, topicPath, filters }) %>
 
         <% if (isOwner) { %>
           <button
@@ -75,26 +83,14 @@
         <% } %>
       </div>
 
-      <div class="tag-filter-row card <%= availableTags.length ? '' : 'hidden' %>" id="tag-filters">
-          <a
-            class="tag-pill filter-pill <%= !activeTagSlug ? 'active' : '' %>"
-            href="<%= topicPath(topic, mode) %>"
-          >all</a>
-
-          <% availableTags.forEach((tag) => { %>
-            <a
-              class="tag-pill filter-pill <%= activeTagSlug === tag.slug ? 'active' : '' %>"
-              href="<%= `${topicPath(topic, mode)}&tag=${encodeURIComponent(tag.slug)}` %>"
-            ><%= tag.name %></a>
-          <% }) %>
-      </div>
+      <%- include('partials/filters', { topic, mode, isOwner, filters, availableTags, hasPosts, topicPath }) %>
     </div>
   </section>
 
   <section class="feed card" id="feed">
     <% if (mode === 'live') { %>
       <% if (!liveEntries.length) { %>
-        <p class="empty-state">No posts yet.</p>
+        <p class="empty-state"><%= hasPosts ? 'No posts match these filters.' : 'No posts yet.' %></p>
       <% } %>
 
       <% liveEntries.forEach((entry) => { %>
@@ -102,7 +98,7 @@
       <% }) %>
     <% } else { %>
       <% if (!minuteGroups.length) { %>
-        <p class="empty-state">No minutes yet.</p>
+        <p class="empty-state"><%= hasPosts ? 'No minutes match these filters.' : 'No minutes yet.' %></p>
       <% } %>
 
       <% minuteGroups.forEach((group) => { %>

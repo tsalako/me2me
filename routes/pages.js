@@ -136,10 +136,30 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
 
     const isOwner = topic.ownerId === req.currentUser.id;
 
-    const where = {
+    const filters = {
+      // Visitors only ever see public posts, so this one is just for owners.
+      visibility:
+        isOwner && ["public", "private"].includes(req.query.visibility)
+          ? req.query.visibility
+          : undefined,
+      hearted: req.query.hearted === "1" || undefined,
+      tag: activeTagSlug || undefined,
+    };
+
+    // Everything this person may see in this mode, before any filters.
+    const visibleEntries = {
       topicId: topic.id,
       mode,
       ...(isOwner ? {} : { visibility: "public" }),
+    };
+
+    const where = {
+      ...visibleEntries,
+      ...(filters.visibility ? { visibility: filters.visibility } : {}),
+      // For owners, hearted by anyone. For visitors, hearted by them.
+      ...(filters.hearted
+        ? { hearts: { some: isOwner ? {} : { userId: req.currentUser.id } } }
+        : {}),
       ...(activeTagSlug
         ? {
             entryTags: {
@@ -181,11 +201,7 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
         ownerId: topic.ownerId,
         entryTags: {
           some: {
-            entry: {
-              topicId: topic.id,
-              mode,
-              ...(isOwner ? {} : { visibility: "public" }),
-            },
+            entry: visibleEntries,
           },
         },
       },
@@ -201,10 +217,7 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
       topic.slug = canonicalSlug;
     }
 
-    const canonicalPath = topicPath(topic, mode);
-    const expectedCurrentPath = activeTagSlug
-      ? `${canonicalPath}&tag=${encodeURIComponent(activeTagSlug)}`
-      : canonicalPath;
+    const expectedCurrentPath = topicPath(topic, mode, filters);
 
     if (`${req.path}${req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""}` !== expectedCurrentPath) {
       return res.redirect(expectedCurrentPath);
@@ -235,7 +248,10 @@ router.get("/t/:idAndSlug", async (req, res, next) => {
       availableTags,
       postCount: isOwner ? await prisma.entry.count({ where: { topicId: topic.id } }) : 0,
       tagSuggestions: isOwner ? (await tagNamesByTopic([topic.id]))[topic.id] : [],
-      activeTagSlug,
+      filters,
+      activeTagName:
+        availableTags.find((tag) => tag.slug === filters.tag)?.name || filters.tag,
+      hasPosts: (await prisma.entry.count({ where: visibleEntries })) > 0,
       topicPath,
       todayDateInput: todayDateInput(),
     });

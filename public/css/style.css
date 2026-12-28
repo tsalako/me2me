@@ -533,11 +533,47 @@ h1 {
   padding: 0;
 }
 
-.tag-filter-row {
+.filter-group {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+.filter-group + .filter-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Side by side where there's room, to leave more height for the posts. */
+@media (min-width: 721px) {
+  .tag-filter-row {
+    display: flex;
+    gap: 16px;
+  }
+
+  .filter-group:first-child {
+    flex: 0 0 auto;
+    align-self: flex-start;
+  }
+
+  .filter-group + .filter-group {
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 16px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+
+.filter-pill .heart-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.filter-pill.active .heart-icon {
+  fill: currentColor;
 }
 
 .tag-pill {
@@ -881,7 +917,7 @@ h1 {
   }
 
   .tag-filter-row {
-    max-height: 112px;
+    max-height: 164px;
     overflow-y: auto;
   }
 

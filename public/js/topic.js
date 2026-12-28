@@ -620,8 +620,9 @@
         // Otherwise saving a post left open in the editor would undo this.
         if (editingEntryIdInput?.value === card.dataset.entryId) setVisibility(visibility);
       });
-      // A refresh that started before this change would undo it on screen.
-      if (refreshPending) refreshFeed().catch(() => {});
+      // Drop posts that no longer match a public/private filter. Also, a refresh
+      // that started before this change would undo it on screen.
+      if (page.dataset.visibilityFilter || refreshPending) refreshFeed().catch(() => {});
       bulkStatus.textContent = `${cards.length} ${cards.length === 1 ? "post is" : "posts are"} now ${visibility}.`;
     } catch (err) {
       bulkStatus.textContent = err.message || "Failed to update posts.";
@@ -711,7 +712,7 @@
     if (isUpdate) return;
     const card = findCard(savedId);
     if (!card) {
-      formStatus.textContent = "Posted. The tag filter is hiding it.";
+      formStatus.textContent = "Posted. Your filters are hiding it.";
     } else {
       // Bring the new post into view, scrolling only as far as needed.
       const top = offsetInFeed(card);
