@@ -1,0 +1,37 @@
+<%
+  // Turns one filter on, or off again if it is already on, keeping the others.
+  const toggle = (name, value) =>
+    topicPath(topic, mode, { ...filters, [name]: filters[name] === value ? undefined : value });
+  const anyFilter = Boolean(filters.visibility || filters.hearted || filters.tag);
+%>
+<div class="tag-filter-row card <%= hasPosts || anyFilter ? '' : 'hidden' %>" id="tag-filters">
+  <div class="filter-group">
+    <a
+      class="tag-pill filter-pill <%= anyFilter ? '' : 'active' %>"
+      href="<%= topicPath(topic, mode) %>"
+    >all</a>
+    <% if (isOwner) { %>
+      <% ['public', 'private'].forEach((value) => { %>
+        <a
+          class="tag-pill filter-pill <%= filters.visibility === value ? 'active' : '' %>"
+          href="<%= toggle('visibility', value) %>"
+        ><%= value %></a>
+      <% }) %>
+    <% } %>
+    <a
+      class="tag-pill filter-pill <%= filters.hearted ? 'active' : '' %>"
+      href="<%= toggle('hearted', true) %>"
+    ><%- include('heartIcon') %>hearted</a>
+  </div>
+
+  <% if (availableTags.length) { %>
+    <div class="filter-group">
+      <% availableTags.forEach((tag) => { %>
+        <a
+          class="tag-pill filter-pill <%= filters.tag === tag.slug ? 'active' : '' %>"
+          href="<%= toggle('tag', tag.slug) %>"
+        ><%= tag.name %></a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
