@@ -10,6 +10,7 @@ import authRoutes from "./routes/auth.js";
 import pageRoutes from "./routes/pages.js";
 import topicRoutes from "./routes/topics.js";
 import entryRoutes from "./routes/entries.js";
+import searchRoutes from "./routes/search.js";
 import { loadCurrentUser } from "./middleware/loadCurrentUser.js";
 
 dotenv.config();
@@ -80,6 +81,7 @@ app.use(loadCurrentUser);
 app.use(authRoutes);
 app.use(topicRoutes);
 app.use(entryRoutes);
+app.use(searchRoutes);
 app.use(pageRoutes);
 
 app.use((err, req, res, next) => {

@@ -4,7 +4,25 @@
   <% if (topics.length) { %>
     <a class="button quick-post-link" href="/quick">quick post</a>
   <% } %>
-  <section class="card home-card">
+  <% if (topics.length) { %>
+    <form class="search-form" id="search-form" role="search">
+      <input
+        id="search-input"
+        type="search"
+        class="input"
+        placeholder="search your posts"
+        aria-label="Search your posts"
+        autocomplete="off"
+        maxlength="200"
+        enterkeyhint="search"
+      />
+    </form>
+    <section class="card home-card hidden" id="search-results">
+      <p class="search-summary subtle-text" id="search-summary" role="status"></p>
+      <div class="topic-list" id="search-list"></div>
+    </section>
+  <% } %>
+  <section class="card home-card" id="topics-section">
     <div class="section-header">
       <h1>your topics</h1>
       <button class="button" id="new-topic-btn" type="button">new topic</button>
@@ -24,5 +42,6 @@
   </section>
 </main>
 <script src="/js/home.js"></script>
+<script src="/js/search.js"></script>
 </body>
 </html>
