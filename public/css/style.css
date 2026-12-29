@@ -772,6 +772,50 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.search-form {
+  max-width: 700px;
+  margin: 0 auto 12px;
+}
+
+.search-summary {
+  margin: 0;
+}
+
+.search-summary + .topic-list:not(:empty) {
+  margin-top: 10px;
+}
+
+.topic-list-item.search-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 4px;
+}
+
+.search-topic {
+  font-weight: 600;
+}
+
+.search-topic,
+.search-snippet {
+  overflow-wrap: anywhere;
+}
+
+.search-result .subtle-text {
+  font-size: 0.9rem;
+}
+
+.search-snippet mark {
+  border-radius: 4px;
+  background: #f3dd9c;
+  color: inherit;
+}
+
+/* The post a search result links to. */
+.entry-card:target {
+  border-color: var(--accent);
+}
+
 .topic-list {
   display: grid;
   gap: 10px;

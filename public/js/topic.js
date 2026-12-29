@@ -729,7 +729,22 @@
     });
   }
 
-  if (mode === "live") {
+  // Search results link to one post, as #post-<id>.
+  function scrollFeedToLinkedPost() {
+    requestAnimationFrame(() => {
+      const card = findCard(window.location.hash.slice("#post-".length));
+      if (card) feed.scrollTop += offsetInFeed(card) - 12;
+    });
+  }
+
+  const isLinkedToPost =
+    window.location.hash.startsWith("#post-") &&
+    Boolean(findCard(window.location.hash.slice("#post-".length)));
+
+  if (isLinkedToPost) {
+    scrollFeedToLinkedPost();
+    window.addEventListener("load", scrollFeedToLinkedPost);
+  } else if (mode === "live") {
     scrollFeedToBottom();
     window.addEventListener("load", scrollFeedToBottom);
   }

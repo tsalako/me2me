@@ -40,3 +40,15 @@ export function renderMarkdown(markdown) {
     },
   });
 }
+
+// The words of a post without its formatting, on one line.
+export function markdownToText(markdown) {
+  const html = marked.parse(String(markdown || "")).replace(/<br\s*\/?>/g, " ");
+  return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} })
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
